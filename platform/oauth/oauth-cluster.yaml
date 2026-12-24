@@ -1,0 +1,32 @@
+# Identity providers. Secrets are NOT stored in Git: create them with your
+# secret manager (External Secrets, Sealed Secrets or Vault).
+apiVersion: config.openshift.io/v1
+kind: OAuth
+metadata:
+  name: cluster
+spec:
+  identityProviders:
+    - name: corporate-ldap
+      mappingMethod: claim
+      type: LDAP
+      ldap:
+        url: "ldaps://ldap.example.com:636/ou=users,dc=example,dc=com?uid"
+        bindDN: "cn=openshift-bind,ou=service,dc=example,dc=com"
+        bindPassword:
+          name: ldap-bind-password      # Secret in openshift-config
+        ca:
+          name: ldap-ca                 # ConfigMap in openshift-config
+        insecure: false
+        attributes:
+          id: ["dn"]
+          preferredUsername: ["uid"]
+          name: ["cn"]
+          email: ["mail"]
+    - name: break-glass
+      mappingMethod: claim
+      type: HTPasswd
+      htpasswd:
+        fileData:
+          name: htpasswd-break-glass    # Secret in openshift-config
+  tokenConfig:
+    accessTokenMaxAgeSeconds: 28800

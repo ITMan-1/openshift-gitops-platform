@@ -1,0 +1,12 @@
+# In production, sync groups from LDAP (oc adm groups sync) instead of listing users.
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: platform-admins
+users: []
+---
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: platform-viewers
+users: []

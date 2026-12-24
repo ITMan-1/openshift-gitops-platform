@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-payments
+  labels:
+    platform.example.com/tenant: "true"
+    platform.example.com/backup: "true"
+    openshift.io/user-monitoring: "true"
+  annotations:
+    openshift.io/description: "Payments API and workers"
+    openshift.io/requester: platform-team

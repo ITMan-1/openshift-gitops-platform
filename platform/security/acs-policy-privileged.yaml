@@ -1,0 +1,28 @@
+apiVersion: config.stackrox.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: block-privileged-containers
+  namespace: stackrox
+spec:
+  policyName: "Block privileged containers in tenant namespaces"
+  description: "Tenant workloads must not run privileged containers."
+  rationale: "A privileged container can take over the node."
+  remediation: "Remove privileged: true and request only the capabilities you need."
+  categories:
+    - Privileges
+  lifecycleStages:
+    - DEPLOY
+  severity: HIGH_SEVERITY
+  enforcementActions:
+    - SCALE_TO_ZERO_ENFORCEMENT
+  scope:
+    - label:
+        key: platform.example.com/tenant
+        value: "true"
+  policySections:
+    - sectionName: privileged
+      policyGroups:
+        - fieldName: Privileged Container
+          booleanOperator: OR
+          values:
+            - value: "true"

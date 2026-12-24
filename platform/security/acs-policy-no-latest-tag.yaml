@@ -1,0 +1,26 @@
+# Red Hat Advanced Cluster Security policy as code (SecurityPolicy CRD).
+# Check the CRD version of your ACS release before applying.
+apiVersion: config.stackrox.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: block-latest-image-tag
+  namespace: stackrox
+spec:
+  policyName: "Block images using the latest tag"
+  description: "Images must use an immutable tag or a digest."
+  rationale: "The latest tag makes deployments non-reproducible and hides what is running."
+  remediation: "Use a versioned tag or an image digest."
+  categories:
+    - DevOps Best Practices
+  lifecycleStages:
+    - DEPLOY
+  severity: MEDIUM_SEVERITY
+  enforcementActions:
+    - SCALE_TO_ZERO_ENFORCEMENT
+  policySections:
+    - sectionName: latest-tag
+      policyGroups:
+        - fieldName: Image Tag
+          booleanOperator: OR
+          values:
+            - value: latest

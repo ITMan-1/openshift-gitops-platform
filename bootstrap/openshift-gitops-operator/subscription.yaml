@@ -1,0 +1,12 @@
+# Red Hat OpenShift GitOps (Argo CD). Pin the channel you have tested.
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: openshift-gitops-operator
+  namespace: openshift-gitops-operator
+spec:
+  channel: latest
+  installPlanApproval: Manual   # upgrades are approved, never automatic
+  name: openshift-gitops-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace

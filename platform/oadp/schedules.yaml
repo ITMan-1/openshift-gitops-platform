@@ -1,0 +1,13 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: tenants-nightly
+  namespace: openshift-adp
+spec:
+  schedule: "0 2 * * *"
+  template:
+    labelSelector:
+      matchLabels:
+        platform.example.com/backup: "true"
+    snapshotVolumes: true
+    ttl: 720h0m0s
