@@ -6,7 +6,7 @@ metadata:
   name: block-latest-image-tag
   namespace: stackrox
 spec:
-  policyName: "Block images using the latest tag"
+  policyName: "Block images using the latest tag in tenant namespaces"
   description: "Images must use an immutable tag or a digest."
   rationale: "The latest tag makes deployments non-reproducible and hides what is running."
   remediation: "Use a versioned tag or an image digest."
@@ -17,6 +17,10 @@ spec:
   severity: MEDIUM_SEVERITY
   enforcementActions:
     - SCALE_TO_ZERO_ENFORCEMENT
+  # Enforced in tenant namespaces only: an unscoped policy would also scale
+  # down platform and operator workloads.
+  scope:
+    - namespace: "team-.*"
   policySections:
     - sectionName: latest-tag
       policyGroups:

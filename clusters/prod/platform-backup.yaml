@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://github.com/ITMan-1/openshift-gitops-platform.git
     targetRevision: main
-    path: platform/oadp
+    path: platform/oadp/overlays/prod
   destination:
     server: https://kubernetes.default.svc
   # Production: no automated sync. A platform owner reviews the diff and syncs

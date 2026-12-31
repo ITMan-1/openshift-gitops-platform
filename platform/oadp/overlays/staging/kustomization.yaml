@@ -1,0 +1,15 @@
+# Each cluster writes its backups under its own prefix. Velero imports every
+# backup it finds in its location: with a shared prefix, one cluster would list,
+# restore and expire the backups of another.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+patches:
+  - target:
+      kind: DataProtectionApplication
+      name: platform-backup
+    patch: |-
+      - op: replace
+        path: /spec/backupLocations/0/velero/objectStorage/prefix
+        value: staging

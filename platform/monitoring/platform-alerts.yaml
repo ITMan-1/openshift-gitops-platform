@@ -1,5 +1,8 @@
-apiVersion: monitoring.coreos.com/v1
-kind: PrometheusRule
+# Custom alerts on core platform metrics.
+# Red Hat does not support extra PrometheusRule objects in openshift-* projects:
+# the supported object is an AlertingRule in openshift-monitoring.
+apiVersion: monitoring.openshift.io/v1
+kind: AlertingRule
 metadata:
   name: platform-golden-signals
   namespace: openshift-monitoring

@@ -15,10 +15,11 @@ spec:
   severity: HIGH_SEVERITY
   enforcementActions:
     - SCALE_TO_ZERO_ENFORCEMENT
+  # In a policy scope, "label" matches labels on the Deployment, not on its
+  # namespace, so tenants are selected by their namespace name (RE2 regular
+  # expression). CI checks that every tenant namespace is named team-*.
   scope:
-    - label:
-        key: platform.example.com/tenant
-        value: "true"
+    - namespace: "team-.*"
   policySections:
     - sectionName: privileged
       policyGroups:

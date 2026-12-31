@@ -20,7 +20,7 @@ spec:
         default: true
         objectStorage:
           bucket: ocp-backups-example
-          prefix: platform
+          prefix: platform   # replaced per cluster in ../overlays/<env>
         config:
           region: eu-west-1
         credential:
