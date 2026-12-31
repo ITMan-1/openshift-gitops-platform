@@ -1,0 +1,33 @@
+{
+ "additionalProperties": false,
+ "description": "Group represents a referenceable set of Users\n\nCompatibility level 1: Stable within a major release for a minimum of 12 months or 3 minor releases (whichever is longer).",
+ "properties": {
+  "apiVersion": {
+   "enum": [
+    "user.openshift.io/v1"
+   ],
+   "type": "string"
+  },
+  "kind": {
+   "enum": [
+    "Group"
+   ],
+   "type": "string"
+  },
+  "metadata": {
+   "type": "object"
+  },
+  "users": {
+   "description": "users is the list of users in this group.",
+   "items": {
+    "default": "",
+    "type": "string"
+   },
+   "type": "array"
+  }
+ },
+ "required": [
+  "users"
+ ],
+ "type": "object"
+}

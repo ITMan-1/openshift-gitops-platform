@@ -1,0 +1,5 @@
+# Written by hack/update-schemas.sh. Do not edit by hand.
+openshift/api                      release-4.22
+openshift/cluster-logging-operator release-6.3
+openshift/oadp-operator            oadp-1.5
+stackrox/stackrox                  release-4.9

@@ -8,23 +8,52 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
+      # Bump a version together with its checksum (published with each release).
+      YAMLLINT_VERSION: "1.38.0"
       KUSTOMIZE_VERSION: "5.4.3"
+      KUSTOMIZE_SHA256: 3669470b454d865c8184d6bce78df05e977c9aea31c30df3c669317d43bcc7a7
       KUBECONFORM_VERSION: "0.6.7"
+      KUBECONFORM_SHA256: 95f14e87aa28c09d5941f11bd024c1d02fdc0303ccaa23f61cef67bc92619d73
+      CONFTEST_VERSION: "0.71.1"
+      CONFTEST_SHA256: c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - name: Install tools
+      - name: Install tools (pinned versions, verified checksums)
         run: |
-          pip install --quiet yamllint
-          curl -sSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | sudo tar xz -C /usr/local/bin
-          curl -sSL "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | sudo tar xz -C /usr/local/bin
+          set -euo pipefail
+          install_tool() { # <binary> <sha256> <url>
+            curl -fsSL --retry 3 -o "/tmp/$1.tar.gz" "$3"
+            echo "$2  /tmp/$1.tar.gz" | sha256sum --check --quiet -
+            sudo tar xzf "/tmp/$1.tar.gz" -C /usr/local/bin "$1"
+          }
+          pip install --quiet "yamllint==${YAMLLINT_VERSION}"
+          install_tool kustomize "$KUSTOMIZE_SHA256" \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          install_tool kubeconform "$KUBECONFORM_SHA256" \
+            "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          install_tool conftest "$CONFTEST_SHA256" \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
 
       - name: Lint YAML
-        run: yamllint -s .
+        run: make lint
 
-      - name: Build and validate every kustomization
+      - name: Render and validate every resource (strict, nothing skipped)
         run: make validate
+
+      - name: Design decisions as policy tests
+        run: make policy
+
+      - name: Application paths and documentation links
+        run: make paths links
