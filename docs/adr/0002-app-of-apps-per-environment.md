@@ -12,4 +12,4 @@ Each environment has a folder in `clusters/` with one Argo CD Application per co
 ## Consequences
 - Adding a component to an environment is one file.
 - The order is explicit and visible in Git.
-- Environment differences are limited to the `clusters/<env>` folder and the tenant overlays.
+- Environment differences are limited to the `clusters/<env>` folder, the tenant overlays and the overlays of the few platform components whose values must differ per cluster ([ADR 0006](0006-per-cluster-overlays.md)).

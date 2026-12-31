@@ -9,3 +9,5 @@ Short records of the important choices in this platform: the context, the decisi
 | [0003](0003-default-deny-network-policies.md) | Default-deny network policies for every tenant |
 | [0004](0004-no-auto-sync-in-production.md) | No automated sync in production |
 | [0005](0005-secrets-outside-git.md) | Secrets stay outside Git |
+| [0006](0006-per-cluster-overlays.md) | Per-cluster values live in overlays, only where they must differ |
+| [0007](0007-decisions-enforced-by-tests.md) | The design decisions are enforced by tests |

@@ -40,11 +40,11 @@ This repository shows the approach I use as a platform architect: **Git is the o
 | **Environments** | dev, staging and prod as *app of apps* with sync waves | [`clusters/`](clusters) |
 | **Identity** | LDAP and break-glass HTPasswd identity providers | [`platform/oauth`](platform/oauth) |
 | **Access** | Groups, cluster roles, self-provisioning disabled | [`platform/rbac`](platform/rbac) |
-| **Observability** | Persistent Prometheus, user workload monitoring, golden-signal alerts, log forwarding to Loki | [`platform/monitoring`](platform/monitoring) · [`platform/logging`](platform/logging) |
-| **Backup** | OADP (Velero) with nightly schedules for labelled namespaces | [`platform/oadp`](platform/oadp) |
+| **Observability** | Persistent Prometheus, user workload monitoring, golden-signal alerts as supported `AlertingRule` objects, log forwarding to Loki | [`platform/monitoring`](platform/monitoring) · [`platform/logging`](platform/logging) |
+| **Backup** | OADP (Velero) with nightly schedules for labelled namespaces, one backup location per cluster | [`platform/oadp`](platform/oadp) |
 | **Security** | Red Hat Advanced Cluster Security policies as code | [`platform/security`](platform/security) |
 | **Tenants** | Namespaces with quota, limits, default-deny network policies and team RBAC | [`tenants/`](tenants) |
-| **Quality** | yamllint, kustomize build and kubeconform on every pull request | [`.github/workflows`](.github/workflows) |
+| **Quality** | Every resource checked against its schema, the design decisions enforced as policy tests, application paths and links checked, on every pull request | [`Makefile`](Makefile) · [`policy/`](policy) · [`.github/workflows`](.github/workflows) |
 
 ## Repository layout
 
@@ -57,11 +57,15 @@ This repository shows the approach I use as a platform architect: **Git is the o
 ├── clusters/                  # one folder per environment (app of apps)
 │   ├── dev/  staging/  prod/
 ├── platform/                  # cluster-scoped configuration
-│   ├── oauth/  rbac/  monitoring/  logging/  oadp/  security/
+│   ├── oauth/  rbac/  monitoring/  logging/  security/
+│   └── oadp/base/  oadp/overlays/{dev,staging,prod}/   # one backup location per cluster
 ├── tenants/
 │   ├── components/tenant-guardrails/   # quota, limits, network policies
 │   ├── teams/team-payments/  team-web/
 │   └── overlays/{dev,staging,prod}/    # per-environment sizing
+├── policy/                    # the design decisions as tests (Rego, run by conftest)
+├── schemas/                   # schemas of the OpenShift types, generated from the upstream CRDs
+├── hack/                      # schema generator, path and link checks
 └── docs/
     ├── architecture.md
     ├── adr/                   # architecture decision records
@@ -74,7 +78,7 @@ This repository shows the approach I use as a platform architect: **Git is the o
 <p align="center"><img src="docs/diagrams/change-flow.png" alt="Change flow from pull request to production" width="100%"></p>
 
 1. An engineer opens a pull request.
-2. CI lints the YAML, renders every kustomization and checks it against Kubernetes and CRD schemas.
+2. CI lints the YAML, renders every kustomization, checks every resource against its schema and tests the result against the design decisions.
 3. A platform owner reviews and merges.
 4. Argo CD syncs **dev** and **staging** automatically and self-heals any drift.
 5. **Production** has no automated sync: the diff is reviewed in Argo CD and synced in a change window, after a backup. Rollback is a `git revert`.
@@ -90,7 +94,7 @@ A new team is a folder in [`tenants/teams/`](tenants/teams): a namespace, two ro
 > Use a lab or test cluster. Read [`docs/architecture.md`](docs/architecture.md) before pointing this at a real cluster.
 
 ```bash
-# 1. Fork the repository and replace the repoURL in bootstrap/ and clusters/ with your fork.
+# 1. Fork the repository and replace the repoURL in bootstrap/, clusters/ and policy/clusters.rego with your fork.
 
 # 2. Install OpenShift GitOps (the Subscription uses Manual approval: approve the InstallPlan)
 oc apply -k bootstrap/openshift-gitops-operator
@@ -111,9 +115,22 @@ Secrets (LDAP bind password, HTPasswd file, S3 credentials) are **never stored i
 ## Validate locally
 
 ```bash
+make            # everything below, as in CI
 make lint       # yamllint
-make validate   # kustomize build + kubeconform for every kustomization
+make validate   # kustomize build + kubeconform -strict: every resource, nothing skipped
+make policy     # the design decisions as tests (conftest)
+make paths      # every Argo CD application points at a folder that exists
+make links      # every relative link in the documentation resolves
 ```
+
+You need `yamllint`, `kustomize`, `kubeconform`, `conftest` and Python 3 with PyYAML. The versions CI uses are pinned in [`.github/workflows/validate.yml`](.github/workflows/validate.yml).
+
+| Check | A mistake it stops |
+|---|---|
+| Strict schemas, including the OpenShift types in [`schemas/`](schemas) | A misspelled field in an `OAuth`, `ClusterLogForwarder`, `DataProtectionApplication` or ACS policy, which a cluster would silently ignore or reject at sync time |
+| [`policy/tenants.rego`](policy/tenants.rego) | A tenant without quota, limits or default-deny ingress, a binding to `cluster-admin` or to a single user |
+| [`policy/production.rego`](policy/production.rego) | Automated sync switched on in production |
+| [`hack/check-app-paths.py`](hack/check-app-paths.py) | An application that points at a missing folder, or production reading the overlay of another environment |
 
 ## Design decisions
 
@@ -124,6 +141,8 @@ make validate   # kustomize build + kubeconform for every kustomization
 | [0003](docs/adr/0003-default-deny-network-policies.md) | Default-deny network policies for every tenant |
 | [0004](docs/adr/0004-no-auto-sync-in-production.md) | No automated sync in production |
 | [0005](docs/adr/0005-secrets-outside-git.md) | Secrets stay outside Git |
+| [0006](docs/adr/0006-per-cluster-overlays.md) | Per-cluster values live in overlays, only where they must differ |
+| [0007](docs/adr/0007-decisions-enforced-by-tests.md) | The design decisions are enforced by tests |
 
 ## About the author
 
